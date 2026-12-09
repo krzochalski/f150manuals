@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { BottomNav } from "@/components/bottom-nav";
+import { SearchHotkey } from "@/components/search-hotkey";
 import { VEHICLE } from "@/data/vehicle";
 import "./globals.css";
 
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full bg-background text-foreground">
         <div className="pb-nav mx-auto min-h-full w-full max-w-lg">{children}</div>
         <BottomNav />
+        <SearchHotkey />
       </body>
     </html>
   );
