@@ -113,7 +113,6 @@ export function extractTowingRows(tree: ManualNode[]): TowingRow[] {
 
 export function buildQuickRefJson(): unknown {
   return {
-    vin: VEHICLE.vin,
     vehicle: VEHICLE.displayName,
     items: QUICK_REF,
     generatedAt: new Date().toISOString(),

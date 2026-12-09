@@ -19,7 +19,6 @@ export function DesktopSidebar({ onOpenSearch }: { onOpenSearch: () => void }) {
           <p className="mt-1 text-sm font-semibold leading-snug">
             {VEHICLE.displayName}
           </p>
-          <p className="mt-2 font-mono text-[11px] text-muted">{VEHICLE.vin}</p>
         </Link>
       </div>
 

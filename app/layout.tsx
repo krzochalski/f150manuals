@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     default: `${VEHICLE.shortName} Manual`,
     template: `%s · ${VEHICLE.shortName}`,
   },
-  description: `VIN-matched interactive owner's manual for ${VEHICLE.displayName} (${VEHICLE.vin}).`,
+  description: `Interactive owner's manual for ${VEHICLE.displayName}.`,
   robots: { index: false, follow: false },
   applicationName: "F-150 Manual",
   appleWebApp: {

@@ -10,7 +10,6 @@ export function VehicleHeader({ compact = false }: { compact?: boolean }) {
         <h1 className="text-lg font-semibold leading-tight md:text-2xl">
           {VEHICLE.displayName}
         </h1>
-        <p className="mt-0.5 font-mono text-xs text-muted md:text-sm">{VEHICLE.vin}</p>
       </header>
     );
   }
@@ -25,7 +24,7 @@ export function VehicleHeader({ compact = false }: { compact?: boolean }) {
         }}
       />
       <p className="relative text-xs tracking-[0.14em] text-accent uppercase">
-        Owner&apos;s manual · VIN-matched
+        Owner&apos;s manual
       </p>
       <h1 className="relative mt-2 max-w-3xl text-2xl font-semibold leading-tight tracking-tight md:text-4xl">
         {VEHICLE.displayName}
@@ -33,9 +32,6 @@ export function VehicleHeader({ compact = false }: { compact?: boolean }) {
       <p className="relative mt-1 text-sm text-muted md:text-base">
         {VEHICLE.engine.label} · {VEHICLE.transmission.label}
         {VEHICLE.fuel.aftermarketLpg ? " · LPG" : ""}
-      </p>
-      <p className="relative mt-3 font-mono text-sm text-foreground/90 md:text-base">
-        {VEHICLE.vin}
       </p>
       <dl className="relative mt-4 grid max-w-3xl grid-cols-2 gap-x-3 gap-y-2 text-sm md:grid-cols-4 md:gap-4">
         <div>

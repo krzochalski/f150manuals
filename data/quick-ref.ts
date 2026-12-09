@@ -149,7 +149,7 @@ export const QUICK_REF: QuickRefItem[] = [
     id: "tyres",
     category: "Chassis",
     label: "Tyre pressures",
-    value: "Use the door-jamb tyre label for this VIN’s fitment",
+    value: "Use the door-jamb tyre label for this truck’s fitment",
     sourcePage: 554,
     sourcePath: "tire-care/checking-the-tire-pressures",
   },

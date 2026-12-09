@@ -31,9 +31,9 @@ export default function Home() {
       <VehicleHeader />
       <section className="px-4 py-5 md:px-8 md:py-8">
         <p className="max-w-2xl text-sm text-muted md:text-base">
-          Everything in this app defaults to VIN{" "}
-          <span className="font-mono text-foreground">{VEHICLE.vin}</span>. Raptor,
-          Police and other-engine pages stay hidden unless you ask for them.
+          Content is filtered for this truck&apos;s {VEHICLE.engine.filterKey}{" "}
+          {VEHICLE.cab} {VEHICLE.drive}. Raptor, Police and other-engine pages stay
+          hidden unless you ask for them.
         </p>
         <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4">
           {LINKS.map((item) => (

@@ -73,12 +73,12 @@ export default function MorePage() {
         </div>
 
         <div className="mt-6 rounded-xl border border-border bg-surface px-4 py-3 text-sm">
-          <p className="text-muted">VIN</p>
-          <p className="mt-1 font-mono text-base">{VEHICLE.vin}</p>
+          <p className="text-muted">This truck</p>
+          <p className="mt-1 font-medium">{VEHICLE.displayName}</p>
           <p className="mt-2 text-muted">
-            {VEHICLE.displayName}
-            <br />
             {VEHICLE.engine.label} · {VEHICLE.transmission.code}
+            <br />
+            {VEHICLE.cab} {VEHICLE.drive} · {VEHICLE.bedLengthFt} ft bed
           </p>
           <p className="mt-3 text-xs text-muted">
             Notes, bookmarks and service log stay on this device (no sign-in).

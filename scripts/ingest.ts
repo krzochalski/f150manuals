@@ -135,15 +135,16 @@ async function main() {
   await writeFile(manualPath, JSON.stringify(allTrees, null, 2));
   console.log(`\nWrote ${path.relative(ROOT, manualPath)} (${allTrees.length} roots)`);
 
+  const { vin: _vin, ...publicVehicle } = VEHICLE;
   await writeFile(
     path.join(opts.outDir, "vehicle.json"),
     JSON.stringify(
       {
-        ...VEHICLE,
+        ...publicVehicle,
         generatedAt: new Date().toISOString(),
         notes: [
-          "Profile is locked to this VIN. Manual UI defaults to 5.0L sections.",
-          "Trim (XLT Sport), 6.5 ft bed and LPG are owner-confirmed (not all encoded in VIN).",
+          "Profile is locked to this truck. Manual UI defaults to 5.0L sections.",
+          "Trim (XLT Sport), 6.5 ft bed and LPG are owner-confirmed.",
         ],
       },
       null,
@@ -204,7 +205,7 @@ async function main() {
   const preview = formatTreePreview(allTrees);
   await writeFile(
     path.join(ROOT, "content", "tree-preview.txt"),
-    `# F-150 manual tree preview\n# VIN ${VEHICLE.vin} · ${VEHICLE.displayName}\n# Generated ${new Date().toISOString()}\n# Sources present: ${[...new Set(allTrees.map((n) => n.sourcePdf))].join(", ")}\n\n${preview}\n`,
+    `# F-150 manual tree preview\n# ${VEHICLE.displayName}\n# Generated ${new Date().toISOString()}\n# Sources present: ${[...new Set(allTrees.map((n) => n.sourcePdf))].join(", ")}\n\n${preview}\n`,
   );
 
   console.log(`Wrote quick-ref.json, towing.json (${towingRows.length} rows), warning-lights.json (${lights.length}), search-index.json`);
