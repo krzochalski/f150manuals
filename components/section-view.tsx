@@ -1,13 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ManualText } from "@/components/manual-text";
 import { PageFigure } from "@/components/page-figure";
-import { VEHICLE } from "@/data/vehicle";
-import { useI18n } from "@/lib/i18n";
 import { splitTextByManualPages } from "@/lib/split-pages";
-import { useBookmarks } from "@/lib/user-data";
 
 interface ManualNode {
   id: string;
@@ -20,12 +17,6 @@ interface ManualNode {
   children: ManualNode[];
   sourcePdf: string;
 }
-
-const PDF_FILES: Record<string, string> = {
-  owners: "2023-f-150.pdf",
-  towing: "2023_Ford F-150_Towing Info_r2_Jun23.pdf",
-  spec: "f150-2023-spec-sheet-publishable-file.pdf",
-};
 
 function findNode(nodes: ManualNode[], path: string): ManualNode | null {
   for (const n of nodes) {
@@ -49,8 +40,6 @@ function flattenTree(nodes: ManualNode[]): ManualNode[] {
 }
 
 export function SectionView({ path }: { path: string }) {
-  const { t } = useI18n();
-  const { bookmarks, toggleBookmark } = useBookmarks();
   const [tree, setTree] = useState<ManualNode[]>([]);
   const [error, setError] = useState<string | null>(null);
   /** Mobile-first: read mode (text+figures). Optional full-page strip. */
@@ -76,20 +65,9 @@ export function SectionView({ path }: { path: string }) {
     return { prev: flat[i - 1] ?? null, next: flat[i + 1] ?? null };
   }, [flat, path]);
 
-  const bookmark = useMemo(
-    () => bookmarks.find((b) => b.path === path),
-    [bookmarks, path],
-  );
-
   useEffect(() => {
     setMode("read");
   }, [path]);
-
-  const pdfHref = useMemo(() => {
-    if (!node) return null;
-    const file = PDF_FILES[node.sourcePdf] ?? `${node.sourcePdf}.pdf`;
-    return `/content/pdfs/${encodeURIComponent(file)}#page=${node.pageStart}`;
-  }, [node]);
 
   const pageChunks = useMemo(() => {
     if (!node) return [];
@@ -104,11 +82,6 @@ export function SectionView({ path }: { path: string }) {
     for (let p = node.pageStart; p <= end; p++) pages.push(p);
     return pages;
   }, [node]);
-
-  const onToggleBookmark = useCallback(() => {
-    if (!node) return;
-    toggleBookmark({ path: node.path, title: node.title });
-  }, [node, toggleBookmark]);
 
   return (
     <main className="px-4 py-4 md:px-8 md:py-6 md:max-w-3xl">
@@ -125,36 +98,7 @@ export function SectionView({ path }: { path: string }) {
 
       {node && (
         <>
-          <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <h1 className="text-2xl font-semibold leading-tight">{node.title}</h1>
-              <p className="mt-1 text-sm text-muted">
-                p.{node.pageStart}–{node.pageEnd}
-                {node.engineFilter
-                  ? ` · ${node.engineFilter}`
-                  : ` · ${VEHICLE.engine.filterKey}`}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {pdfHref && (
-                <a
-                  href={pdfHref}
-                  className="tap-target rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Open PDF
-                </a>
-              )}
-              <button
-                type="button"
-                className="tap-target rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium"
-                onClick={onToggleBookmark}
-              >
-                {bookmark ? "★ Bookmarked" : `☆ ${t("starSection")}`}
-              </button>
-            </div>
-          </div>
+          <h1 className="mt-3 text-2xl font-semibold leading-tight">{node.title}</h1>
 
           {node.children.length > 0 && (
             <ul className="mt-4 flex flex-col gap-1 rounded-xl border border-border bg-surface p-2">
