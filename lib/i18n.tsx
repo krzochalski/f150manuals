@@ -14,7 +14,7 @@ export type Lang = "en" | "pl";
 
 const DICT = {
   en: {
-    map: "Map",
+    map: "Contents",
     search: "Search",
     quickRef: "Quick ref",
     service: "Service",
@@ -40,7 +40,7 @@ const DICT = {
     updateAvailable: "Update available",
   },
   pl: {
-    map: "Mapa",
+    map: "Spis treści",
     search: "Szukaj",
     quickRef: "Szybkie info",
     service: "Serwis",

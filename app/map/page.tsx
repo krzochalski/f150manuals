@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { TocEntry } from "@/components/toc-entry";
 import { VehicleHeader } from "@/components/vehicle-header";
 import { VEHICLE } from "@/data/vehicle";
 import { filterForMyTruck } from "@/lib/manual-filter";
@@ -12,8 +12,45 @@ interface ManualNode {
   path: string;
   pageStart: number;
   pageEnd: number;
+  sourcePdf?: string;
   engineFilter?: string | null;
   children: ManualNode[];
+}
+
+function TocBranch({
+  nodes,
+  depth = 0,
+}: {
+  nodes: ManualNode[];
+  depth?: number;
+}) {
+  return (
+    <ul className="m-0 p-0">
+      {nodes.map((node) => {
+        const isChapter = depth === 0 && node.children.length > 0;
+        return (
+          <li key={node.id} className="list-none">
+            <TocEntry
+              href={`/section/${node.path}`}
+              title={node.title}
+              page={node.pageStart}
+              depth={depth}
+              chapter={isChapter}
+            />
+            {node.children.length > 0 && (
+              <TocBranch nodes={node.children} depth={depth + 1} />
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Split a flat chapter list into two columns like the printed TOC. */
+function splitColumns<T>(items: T[]): [T[], T[]] {
+  const mid = Math.ceil(items.length / 2);
+  return [items.slice(0, mid), items.slice(mid)];
 }
 
 export default function MapPage() {
@@ -37,16 +74,29 @@ export default function MapPage() {
     [tree, showAllEngines, showSpecialVariants],
   );
 
+  const owners = useMemo(
+    () => filtered.filter((n) => (n.sourcePdf ?? "owners") === "owners"),
+    [filtered],
+  );
+  const extras = useMemo(
+    () => filtered.filter((n) => n.sourcePdf && n.sourcePdf !== "owners"),
+    [filtered],
+  );
+
+  const [left, right] = useMemo(() => splitColumns(owners), [owners]);
+
   return (
     <main>
       <VehicleHeader compact />
       <div className="px-4 py-4 md:px-8 md:py-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <h2 className="text-xl font-semibold md:text-2xl">Manual map</h2>
+            <h2 className="font-serif text-2xl font-semibold tracking-tight md:text-3xl">
+              Table of Contents
+            </h2>
             <p className="mt-1 text-sm text-muted">
-              Showing content for {VEHICLE.engine.filterKey} · {VEHICLE.cab}{" "}
-              {VEHICLE.drive}
+              2023 F-150 Owner&apos;s Manual · filtered for {VEHICLE.engine.filterKey}{" "}
+              · {VEHICLE.cab} {VEHICLE.drive}
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row md:shrink-0">
@@ -73,51 +123,28 @@ export default function MapPage() {
 
         {error && <p className="mt-4 text-sm text-danger">{error}</p>}
 
-        <ul className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((chapter) => (
-            <li
-              key={chapter.id}
-              className="flex flex-col rounded-xl border border-border bg-surface"
-            >
-              <Link
-                href={`/section/${chapter.path}`}
-                className="tap-target block px-4 py-3 hover:bg-surface-2"
-              >
-                <span className="font-medium">{chapter.title}</span>
-                <span className="mt-0.5 block text-xs text-muted">
-                  p.{chapter.pageStart}–{chapter.pageEnd}
-                  {chapter.children.length
-                    ? ` · ${chapter.children.length} sections`
-                    : ""}
-                </span>
-              </Link>
-              {chapter.children.length > 0 && (
-                <ul className="border-t border-border px-2 py-1">
-                  {chapter.children.slice(0, 8).map((child) => (
-                    <li key={child.id}>
-                      <Link
-                        href={`/section/${child.path}`}
-                        className="tap-target block rounded-lg px-3 py-2 text-sm text-muted hover:bg-surface-2 hover:text-foreground active:bg-surface-2 active:text-foreground"
-                      >
-                        {child.title}
-                        {child.engineFilter ? (
-                          <span className="ml-2 text-xs text-accent">
-                            {child.engineFilter}
-                          </span>
-                        ) : null}
-                      </Link>
-                    </li>
-                  ))}
-                  {chapter.children.length > 8 && (
-                    <li className="px-3 py-2 text-xs text-muted">
-                      +{chapter.children.length - 8} more…
-                    </li>
-                  )}
-                </ul>
-              )}
-            </li>
-          ))}
-        </ul>
+        {/* Printed-manual style: white/cream paper panel, two columns on desktop */}
+        <div className="toc-paper mt-6 rounded-sm border border-border bg-[#f4f1ea] px-4 py-5 text-[#1a1a1a] shadow-sm md:px-8 md:py-8 dark:bg-[#1a1814] dark:text-[#f0ebe3]">
+          <p className="mb-6 text-center font-serif text-lg font-semibold tracking-wide md:text-xl">
+            Table of Contents
+          </p>
+
+          <div className="grid grid-cols-1 gap-x-10 gap-y-2 md:grid-cols-2">
+            <div>
+              <TocBranch nodes={left} />
+            </div>
+            <div>
+              <TocBranch nodes={right} />
+            </div>
+          </div>
+
+          {extras.length > 0 && (
+            <div className="mt-10 border-t border-[#1a1a1a]/20 pt-6 dark:border-[#f0ebe3]/20">
+              <p className="mb-3 font-serif text-base font-semibold">Additional guides</p>
+              <TocBranch nodes={extras} />
+            </div>
+          )}
+        </div>
       </div>
     </main>
   );

@@ -12,7 +12,7 @@ export const NAV_ITEMS: ReadonlyArray<{
   label: string;
   icon: LucideIcon;
 }> = [
-  { href: "/map", label: "Map", icon: BookOpen },
+  { href: "/map", label: "Contents", icon: BookOpen },
   { href: "/search", label: "Search", icon: Search },
   { href: "/quick-ref", label: "Quick ref", icon: Zap },
   { href: "/service", label: "Service", icon: Wrench },
