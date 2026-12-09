@@ -29,18 +29,18 @@ export default function Home() {
   return (
     <main>
       <VehicleHeader />
-      <section className="px-4 py-5">
-        <p className="text-sm text-muted">
+      <section className="px-4 py-5 md:px-8 md:py-8">
+        <p className="max-w-2xl text-sm text-muted md:text-base">
           Everything in this app defaults to VIN{" "}
           <span className="font-mono text-foreground">{VEHICLE.vin}</span>. Raptor,
           Police and other-engine pages stay hidden unless you ask for them.
         </p>
-        <ul className="mt-5 flex flex-col gap-3">
+        <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4">
           {LINKS.map((item) => (
-            <li key={item.href}>
+            <li key={item.href} className="min-w-0">
               <Link
                 href={item.href}
-                className="tap-target block rounded-xl border border-border bg-surface px-4 py-3 active:bg-surface-2"
+                className="tap-target block h-full rounded-xl border border-border bg-surface px-4 py-3 transition-colors hover:bg-surface-2 active:bg-surface-2"
               >
                 <span className="block text-base font-medium text-accent">{item.title}</span>
                 <span className="mt-1 block text-sm text-muted">{item.body}</span>
@@ -48,6 +48,11 @@ export default function Home() {
             </li>
           ))}
         </ul>
+        <p className="mt-6 hidden text-sm text-muted md:block">
+          Tip: press <kbd className="rounded border border-border px-1.5 py-0.5 font-mono text-xs">⌘K</kbd>{" "}
+          / <kbd className="rounded border border-border px-1.5 py-0.5 font-mono text-xs">Ctrl+K</kbd> to
+          search.
+        </p>
       </section>
     </main>
   );

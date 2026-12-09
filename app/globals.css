@@ -57,9 +57,15 @@ body {
   padding-top: var(--safe-top);
 }
 
-/* Bottom nav clearance for thumb reach */
+/* Bottom nav clearance for thumb reach (mobile only; desktop uses sidebar) */
 .pb-nav {
   padding-bottom: calc(var(--nav-height) + var(--safe-bottom) + 0.75rem);
+}
+
+@media (min-width: 768px) {
+  .pb-nav {
+    padding-bottom: 0;
+  }
 }
 
 .tap-target {

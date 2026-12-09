@@ -42,7 +42,7 @@ export function SectionView({ path }: { path: string }) {
   const node = useMemo(() => (path ? findNode(tree, path) : null), [tree, path]);
 
   return (
-    <main className="px-4 py-4">
+    <main className="px-4 py-4 md:px-8 md:py-6 md:max-w-3xl">
       <Link href="/map" className="tap-target inline-flex items-center text-sm text-accent">
         ← Map
       </Link>

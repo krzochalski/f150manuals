@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { BottomNav } from "@/components/bottom-nav";
-import { SearchHotkey } from "@/components/search-hotkey";
+import { AppShell } from "@/components/app-shell";
 import { VEHICLE } from "@/data/vehicle";
 import "./globals.css";
 
@@ -35,7 +34,6 @@ export const viewport: Viewport = {
   themeColor: "#0c0e10",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
   viewportFit: "cover",
   colorScheme: "dark",
 };
@@ -47,9 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-background text-foreground">
-        <div className="pb-nav mx-auto min-h-full w-full max-w-lg">{children}</div>
-        <BottomNav />
-        <SearchHotkey />
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );

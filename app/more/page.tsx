@@ -6,7 +6,7 @@ export default function MorePage() {
   return (
     <main>
       <VehicleHeader compact />
-      <div className="px-4 py-4">
+      <div className="px-4 py-4 md:px-8 md:py-6">
         <h2 className="text-xl font-semibold">More</h2>
         <ul className="mt-4 flex flex-col gap-2">
           <li>

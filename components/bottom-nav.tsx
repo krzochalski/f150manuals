@@ -2,16 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, MoreHorizontal, Search, Wrench, Zap } from "lucide-react";
+import { NAV_ITEMS } from "@/lib/nav-items";
 import { cn } from "@/lib/utils";
-
-const ITEMS = [
-  { href: "/map", label: "Map", icon: BookOpen },
-  { href: "/search", label: "Search", icon: Search },
-  { href: "/quick-ref", label: "Quick ref", icon: Zap },
-  { href: "/service", label: "Service", icon: Wrench },
-  { href: "/more", label: "More", icon: MoreHorizontal },
-] as const;
 
 export function BottomNav() {
   const pathname = usePathname();
@@ -23,7 +15,7 @@ export function BottomNav() {
       aria-label="Primary"
     >
       <ul className="mx-auto grid h-16 max-w-lg grid-cols-5">
-        {ITEMS.map(({ href, label, icon: Icon }) => {
+        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <li key={href} className="contents">

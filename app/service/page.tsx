@@ -15,7 +15,7 @@ export default function ServicePage() {
   return (
     <main>
       <VehicleHeader compact />
-      <div className="px-4 py-4">
+      <div className="px-4 py-4 md:px-8 md:py-6">
         <h2 className="text-xl font-semibold">Service log</h2>
         <p className="mt-1 text-sm text-muted">
           Current odometer ~{VEHICLE.odometerKmApprox.toLocaleString("en-GB")} km ·
