@@ -124,7 +124,7 @@ export default function MapPage() {
         {error && <p className="mt-4 text-sm text-danger">{error}</p>}
 
         {/* Printed-manual style: white/cream paper panel, two columns on desktop */}
-        <div className="toc-paper mt-6 rounded-sm border border-border bg-[#f4f1ea] px-4 py-5 text-[#1a1a1a] shadow-sm md:px-8 md:py-8 dark:bg-[#1a1814] dark:text-[#f0ebe3]">
+        <div className="toc-paper mt-6 rounded-sm border border-border px-4 py-5 shadow-sm md:px-8 md:py-8">
           <p className="mb-6 text-center font-serif text-lg font-semibold tracking-wide md:text-xl">
             Table of Contents
           </p>
@@ -139,7 +139,7 @@ export default function MapPage() {
           </div>
 
           {extras.length > 0 && (
-            <div className="mt-10 border-t border-[#1a1a1a]/20 pt-6 dark:border-[#f0ebe3]/20">
+            <div className="toc-divider mt-10 border-t pt-6">
               <p className="mb-3 font-serif text-base font-semibold">Additional guides</p>
               <TocBranch nodes={extras} />
             </div>

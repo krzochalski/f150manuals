@@ -17,7 +17,7 @@ export function VehicleHeader({ compact = false }: { compact?: boolean }) {
   return (
     <header className="relative overflow-hidden border-b border-border bg-surface px-4 pb-5 pt-4 md:px-8 md:pb-8 md:pt-6">
       <div
-        className="pointer-events-none absolute inset-0 opacity-40"
+        className="pointer-events-none absolute inset-0 opacity-25"
         style={{
           background:
             "radial-gradient(ellipse at 20% 0%, color-mix(in oklab, var(--accent) 35%, transparent), transparent 55%)",

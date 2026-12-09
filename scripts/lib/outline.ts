@@ -1,6 +1,12 @@
 import type { PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { detectEngineFilter, slugify, uniqueSlug } from "./slug";
 import { extractPageText, resolvePageIndex } from "./pdf";
+import {
+  attachStructuredContent,
+  buildPagePathIndex,
+  contentCoverageStats,
+  resolveCrossRefs,
+} from "./structure-text";
 import type { ManualNode, SourcePdfId } from "./types";
 
 interface OutlineItem {
@@ -104,32 +110,77 @@ function buildTree(
   return roots;
 }
 
-async function fillTexts(
+async function loadPageTextCache(
   doc: PDFDocumentProxy,
-  nodes: ManualNode[],
-  pageTextCache: Map<number, string>,
+  start: number,
+  end: number,
+  cache: Map<number, string>,
 ): Promise<void> {
-  async function textForRange(start: number, end: number): Promise<string> {
-    const chunks: string[] = [];
-    for (let p = start; p <= end; p++) {
-      if (!pageTextCache.has(p)) {
-        const page = await doc.getPage(p);
-        pageTextCache.set(p, await extractPageText(page));
-      }
-      const t = pageTextCache.get(p);
-      if (t) chunks.push(t);
-    }
-    return chunks.join("\n\n").trim();
+  for (let p = start; p <= end; p++) {
+    if (cache.has(p)) continue;
+    const page = await doc.getPage(p);
+    cache.set(p, await extractPageText(page));
+  }
+}
+
+/**
+ * Synthetic Front Matter root covering PDF pages 1–24 (no outline bookmarks).
+ */
+export function buildFrontMatterNode(
+  sourcePdf: SourcePdfId,
+  usedSlugs: Set<string>,
+  firstContentPage: number,
+): ManualNode {
+  const end = Math.max(1, firstContentPage - 1);
+  const coverEnd = Math.min(2, end);
+  const contentsEnd = Math.min(20, end);
+
+  const childrenDef: Array<{ title: string; start: number; end: number }> = [];
+  if (end >= 1) {
+    childrenDef.push({ title: "Cover", start: 1, end: coverEnd });
+  }
+  if (end > coverEnd) {
+    childrenDef.push({
+      title: "Table of Contents",
+      start: coverEnd + 1,
+      end: Math.max(coverEnd + 1, contentsEnd),
+    });
+  }
+  if (end > contentsEnd) {
+    childrenDef.push({
+      title: "Copyright and Publication Info",
+      start: contentsEnd + 1,
+      end,
+    });
   }
 
-  async function walk(list: ManualNode[]) {
-    for (const n of list) {
-      // Leaf-ish: own pages minus overlapping child starts handled by pageEnd already.
-      n.text = await textForRange(n.pageStart, n.pageEnd);
-      if (n.children.length) await walk(n.children);
-    }
-  }
-  await walk(nodes);
+  const rootSlug = uniqueSlug("front-matter", usedSlugs);
+  const children: ManualNode[] = childrenDef.map((c) => {
+    const slug = uniqueSlug(slugify(c.title), usedSlugs);
+    return {
+      id: `${sourcePdf}:${slug}`,
+      title: c.title,
+      slug,
+      path: `${rootSlug}/${slug}`,
+      sourcePdf,
+      pageStart: c.start,
+      pageEnd: c.end,
+      text: "",
+      children: [],
+    };
+  });
+
+  return {
+    id: `${sourcePdf}:${rootSlug}`,
+    title: "Front Matter",
+    slug: rootSlug,
+    path: rootSlug,
+    sourcePdf,
+    pageStart: 1,
+    pageEnd: end,
+    text: "",
+    children,
+  };
 }
 
 export async function buildOutlineTree(
@@ -146,18 +197,48 @@ export async function buildOutlineTree(
   const withEnds = assignPageEnds(cleaned, doc.numPages);
   const used = new Set<string>();
   const tree = buildTree(withEnds, sourcePdf, used);
+
+  const firstContentPage = tree.reduce(
+    (min, n) => Math.min(min, n.pageStart),
+    doc.numPages,
+  );
+
+  const front = buildFrontMatterNode(sourcePdf, used, firstContentPage);
+  const roots = firstContentPage > 1 ? [front, ...tree] : tree;
+
   const cache = new Map<number, string>();
-  console.log(`  Extracting text for ${withEnds.length} outline nodes…`);
-  await fillTexts(doc, tree, cache);
-  return tree;
+  console.log(`  Extracting text for pages 1–${doc.numPages}…`);
+  await loadPageTextCache(doc, 1, doc.numPages, cache);
+
+  console.log(`  Structuring reflow content for ${countNodes(roots)} nodes…`);
+  attachStructuredContent(roots, cache);
+
+  const pageIndex = buildPagePathIndex(roots);
+  resolveCrossRefs(roots, pageIndex);
+
+  const stats = contentCoverageStats(roots);
+  console.log(
+    `  Content: ${stats.withContent}/${stats.nodes} nodes structured, ${stats.emptyLeaves} empty leaves, ${stats.figuresOnly} figures-only`,
+  );
+  console.log(
+    `  Blocks: ${Object.entries(stats.blockCounts)
+      .map(([k, v]) => `${k}=${v}`)
+      .join(", ")}`,
+  );
+  console.log(`  Pages covered in tree: ${stats.pagesCovered.size}/${doc.numPages}`);
+
+  return roots;
 }
 
 export function formatTreePreview(nodes: ManualNode[], depth = 0): string {
   const lines: string[] = [];
   for (const n of nodes) {
     const eng = n.engineFilter ? ` [${n.engineFilter}]` : "";
+    const blocks = n.content?.blocks.length
+      ? ` {${n.content.blocks.length} blocks}`
+      : "";
     lines.push(
-      `${"  ".repeat(depth)}- ${n.title} (p.${n.pageStart}–${n.pageEnd})${eng}`,
+      `${"  ".repeat(depth)}- ${n.title} (p.${n.pageStart}–${n.pageEnd})${eng}${blocks}`,
     );
     if (n.children.length) lines.push(formatTreePreview(n.children, depth + 1));
   }

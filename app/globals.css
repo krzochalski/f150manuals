@@ -1,31 +1,41 @@
 @import "tailwindcss";
 
 :root {
-  /* Garage-first dark theme (default). High contrast readable in sunlight via .hc */
-  --background: #0c0e10;
-  --foreground: #f2f4f5;
-  --muted: #9aa3ab;
-  --surface: #161a1e;
-  --surface-2: #1e2429;
-  --border: #2a3238;
-  --accent: #e8a317;
-  --accent-fg: #14110a;
-  --danger: #ff5c5c;
-  --ok: #3dd68c;
+  /* Ford.com-style light chrome; manual caution stays amber */
+  --background: #f5f5f5;
+  --foreground: #1a1a1a;
+  --muted: #5c6770;
+  --surface: #ffffff;
+  --surface-2: #eef1f4;
+  --border: #d1d5db;
+  --accent: #003478;
+  --accent-fg: #ffffff;
+  --caution: #c47e00;
+  --caution-fg: #14110a;
+  --danger: #c41e3a;
+  --ok: #1e8a5a;
+  --paper: #f4f1ea;
+  --paper-fg: #1a1a1a;
+  --paper-border: rgb(26 26 26 / 0.2);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
   --nav-height: 4rem;
 }
 
 .hc {
-  --background: #000000;
-  --foreground: #ffffff;
-  --muted: #d0d0d0;
-  --surface: #111111;
-  --surface-2: #1a1a1a;
-  --border: #555555;
-  --accent: #ffcc00;
-  --accent-fg: #000000;
+  --background: #ffffff;
+  --foreground: #000000;
+  --muted: #333333;
+  --surface: #ffffff;
+  --surface-2: #e8e8e8;
+  --border: #333333;
+  --accent: #002a5c;
+  --accent-fg: #ffffff;
+  --caution: #a66a00;
+  --caution-fg: #000000;
+  --paper: #ffffff;
+  --paper-fg: #000000;
+  --paper-border: rgb(0 0 0 / 0.35);
 }
 
 @theme inline {
@@ -37,8 +47,12 @@
   --color-border: var(--border);
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
+  --color-caution: var(--caution);
+  --color-caution-fg: var(--caution-fg);
   --color-danger: var(--danger);
   --color-ok: var(--ok);
+  --color-paper: var(--paper);
+  --color-paper-fg: var(--paper-fg);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -73,7 +87,7 @@ body {
   min-width: 48px;
 }
 
-/* Readable manual sheet on phone */
+/* Readable manual sheet on phone (legacy page-chunk mode) */
 .manual-sheet {
   font-size: 16px;
   line-height: 1.65;
@@ -83,4 +97,50 @@ body {
 .manual-sheet .manual-prose li {
   font-size: 16px;
   line-height: 1.65;
+}
+
+/* Continuous reflowed chapter article */
+.manual-article {
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.manual-article .manual-prose {
+  max-width: 40rem;
+}
+
+.manual-article .manual-prose p,
+.manual-article .manual-prose li {
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.manual-procedure {
+  list-style: none;
+}
+
+/* Owner's manual table of contents — printed-paper panel */
+.toc-paper {
+  background: var(--paper);
+  color: var(--paper-fg);
+}
+
+.toc-paper a {
+  color: var(--paper-fg);
+}
+
+.toc-paper a:hover {
+  color: var(--accent);
+}
+
+.toc-paper .toc-muted {
+  color: color-mix(in oklab, var(--paper-fg) 55%, transparent);
+}
+
+.toc-paper a:hover .toc-muted {
+  color: var(--accent);
+}
+
+.toc-paper .toc-divider {
+  border-color: var(--paper-border);
 }

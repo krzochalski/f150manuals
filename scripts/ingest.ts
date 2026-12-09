@@ -4,6 +4,8 @@
  * Usage:
  *   pnpm ingest
  *   pnpm ingest -- --only=owners --skip-images
+ *   pnpm ingest -- --only=owners --skip-figures
+ *   pnpm ingest -- --only=owners --force-figures
  *   pnpm ingest -- --only=owners --pages=1-20
  */
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
@@ -16,11 +18,20 @@ import {
   extractWarningLights,
   mergeTreesBySource,
 } from "./lib/extractors";
+import {
+  applyFigureSrcs,
+  extractFigureCrops,
+  injectUnlinkedFigures,
+} from "./lib/figures";
 import { buildHeadingTree } from "./lib/headings";
 import { renderPagesToWebp } from "./lib/images";
 import { buildOutlineTree, countNodes, formatTreePreview } from "./lib/outline";
-import { openPdf } from "./lib/pdf";
+import { openPdf, extractPageText } from "./lib/pdf";
 import { buildSearchIndexJson } from "./lib/search-index";
+import {
+  attachStructuredContent,
+  contentCoverageStats,
+} from "./lib/structure-text";
 import type { IngestOptions, ManualNode, SourcePdfId } from "./lib/types";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -41,11 +52,15 @@ const PDFS: Record<SourcePdfId, { file: string; label: string }> = {
 function parseArgs(argv: string[]): IngestOptions {
   let only: IngestOptions["only"] = "all";
   let skipImages = false;
+  let skipFigures = false;
+  let forceFigures = false;
   let pageRange: IngestOptions["pageRange"];
 
   for (const arg of argv) {
     if (arg === "--") continue;
     if (arg === "--skip-images") skipImages = true;
+    else if (arg === "--skip-figures") skipFigures = true;
+    else if (arg === "--force-figures") forceFigures = true;
     else if (arg.startsWith("--only=")) {
       const v = arg.slice("--only=".length) as SourcePdfId | "all";
       only = v;
@@ -58,6 +73,8 @@ function parseArgs(argv: string[]): IngestOptions {
   return {
     only,
     skipImages,
+    skipFigures,
+    forceFigures,
     pageRange,
     outDir: path.join(ROOT, "public", "content"),
     pdfDir: path.join(ROOT, "content", "pdfs"),
@@ -90,6 +107,14 @@ async function ingestSource(
     tree = await buildOutlineTree(doc, id);
   } else {
     tree = await buildHeadingTree(doc, id, meta.label);
+    // Towing/spec: structure page text into content.blocks for reflow + figures
+    console.log(`  Structuring reflow content…`);
+    const cache = new Map<number, string>();
+    for (let p = 1; p <= doc.numPages; p++) {
+      const page = await doc.getPage(p);
+      cache.set(p, await extractPageText(page));
+    }
+    attachStructuredContent(tree, cache);
   }
 
   const pdfOutDir = path.join(opts.outDir, "pdfs");
@@ -107,6 +132,37 @@ async function ingestSource(
     console.log(`  Wrote ${written} new WebP page(s)`);
   } else {
     console.log(`  Skipping images (--skip-images)`);
+  }
+
+  if (!opts.skipFigures) {
+    console.log(`  Extracting cropped figures (all images)…`);
+    const crops = await extractFigureCrops(doc, id, opts.outDir, {
+      force: opts.forceFigures,
+    });
+    const linked = applyFigureSrcs(tree, crops);
+    const injected = injectUnlinkedFigures(tree, crops);
+    await writeFile(
+      path.join(opts.outDir, `figures-${id}.json`),
+      JSON.stringify(
+        {
+          generatedAt: new Date().toISOString(),
+          sourcePdf: id,
+          count: crops.length,
+          linked,
+          injected,
+          withArtId: crops.filter((c) => c.artId).length,
+          orphanImages: crops.filter((c) => !c.artId).length,
+          items: crops,
+        },
+        null,
+        2,
+      ),
+    );
+    console.log(
+      `  Figures: ${crops.length} crops (${crops.filter((c) => c.artId).length} art, ${crops.filter((c) => !c.artId).length} orphan), ${linked} linked, ${injected} injected`,
+    );
+  } else {
+    console.log(`  Skipping figures (--skip-figures)`);
   }
 
   console.log(`  Nodes: ${countNodes(tree)}`);
@@ -207,7 +263,57 @@ async function main() {
     `# F-150 manual tree preview\n# ${VEHICLE.displayName}\n# Generated ${new Date().toISOString()}\n# Sources present: ${[...new Set(allTrees.map((n) => n.sourcePdf))].join(", ")}\n\n${preview}\n`,
   );
 
+  const ownersRoots = allTrees.filter((n) => n.sourcePdf === "owners");
+  const coverage = contentCoverageStats(ownersRoots);
+  const missingPages: number[] = [];
+  for (let p = 1; p <= 786; p++) {
+    if (!coverage.pagesCovered.has(p)) missingPages.push(p);
+  }
+  const coverageReport = {
+    generatedAt: new Date().toISOString(),
+    ownersNodes: coverage.nodes,
+    withContent: coverage.withContent,
+    emptyLeaves: coverage.emptyLeaves,
+    figuresOnly: coverage.figuresOnly,
+    blockCounts: coverage.blockCounts,
+    pagesCovered: coverage.pagesCovered.size,
+    pagesExpected: 786,
+    missingPages: missingPages.slice(0, 50),
+    missingPageCount: missingPages.length,
+  };
+  await writeFile(
+    path.join(opts.outDir, "content-coverage.json"),
+    JSON.stringify(coverageReport, null, 2),
+  );
+
+  // Combined figure index across sources
+  const figureSummaries: object[] = [];
+  for (const id of ["owners", "towing", "spec"] as SourcePdfId[]) {
+    try {
+      const raw = await readFile(path.join(opts.outDir, `figures-${id}.json`), "utf8");
+      figureSummaries.push(JSON.parse(raw));
+    } catch {
+      /* missing source ok */
+    }
+  }
+  if (figureSummaries.length) {
+    await writeFile(
+      path.join(opts.outDir, "figures.json"),
+      JSON.stringify(
+        {
+          generatedAt: new Date().toISOString(),
+          sources: figureSummaries,
+        },
+        null,
+        2,
+      ),
+    );
+  }
+
   console.log(`Wrote quick-ref.json, towing.json (${towingRows.length} rows), warning-lights.json (${lights.length}), search-index.json`);
+  console.log(
+    `Owners coverage: ${coverage.pagesCovered.size}/786 pages, ${coverage.withContent}/${coverage.nodes} structured, missing ${missingPages.length}`,
+  );
   console.log("\n======== TREE SUMMARY (top-level) ========");
   for (const n of allTrees) {
     console.log(

@@ -116,7 +116,7 @@ export default function OfflinePage() {
 
         <button
           type="button"
-          className="tap-target mt-4 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-background disabled:opacity-50"
+          className="tap-target mt-4 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-fg disabled:opacity-50"
           disabled={downloading}
           onClick={() => void onDownload()}
         >

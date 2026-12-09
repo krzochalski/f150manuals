@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   applicationName: "F-150 Manual",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     title: VEHICLE.shortName,
   },
   formatDetection: { telephone: false },
@@ -39,11 +39,11 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0c0e10",
+  themeColor: "#003478",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  colorScheme: "dark",
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

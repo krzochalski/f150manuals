@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ManualText } from "@/components/manual-text";
 import { PageFigure } from "@/components/page-figure";
-import { splitTextByManualPages } from "@/lib/split-pages";
+import type { ChapterContent } from "@/lib/format-manual-text";
 
 interface ManualNode {
   id: string;
@@ -13,6 +13,7 @@ interface ManualNode {
   pageStart: number;
   pageEnd: number;
   text: string;
+  content?: ChapterContent;
   engineFilter?: string | null;
   children: ManualNode[];
   sourcePdf: string;
@@ -39,11 +40,29 @@ function flattenTree(nodes: ManualNode[]): ManualNode[] {
   return out;
 }
 
+function uniqueFigurePages(node: ManualNode): number[] {
+  const fromBlocks = new Set<number>();
+  for (const b of node.content?.blocks ?? []) {
+    if (b.type === "figure") fromBlocks.add(b.page);
+  }
+  if (fromBlocks.size > 0) return [...fromBlocks].sort((a, b) => a - b);
+  const pages: number[] = [];
+  for (let p = node.pageStart; p <= node.pageEnd; p++) pages.push(p);
+  return pages;
+}
+
 export function SectionView({ path }: { path: string }) {
   const [tree, setTree] = useState<ManualNode[]>([]);
   const [error, setError] = useState<string | null>(null);
-  /** Mobile-first: read mode (text+figures). Optional full-page strip. */
+  /** Mobile-first: read mode (reflowed HTML). Optional full-page strip. */
   const [mode, setMode] = useState<"read" | "pages">("read");
+  const [showScans, setShowScans] = useState(false);
+  const [modePath, setModePath] = useState(path);
+  if (path !== modePath) {
+    setModePath(path);
+    setMode("read");
+    setShowScans(false);
+  }
 
   useEffect(() => {
     fetch("/content/manual.json")
@@ -65,23 +84,14 @@ export function SectionView({ path }: { path: string }) {
     return { prev: flat[i - 1] ?? null, next: flat[i + 1] ?? null };
   }, [flat, path]);
 
-  useEffect(() => {
-    setMode("read");
-  }, [path]);
-
-  const pageChunks = useMemo(() => {
-    if (!node) return [];
-    const end = Math.min(node.pageEnd, node.pageStart + 24);
-    return splitTextByManualPages(node.text, node.pageStart, end);
-  }, [node]);
-
   const pageList = useMemo(() => {
     if (!node) return [] as number[];
-    const end = Math.min(node.pageEnd, node.pageStart + 24);
     const pages: number[] = [];
-    for (let p = node.pageStart; p <= end; p++) pages.push(p);
+    for (let p = node.pageStart; p <= node.pageEnd; p++) pages.push(p);
     return pages;
   }, [node]);
+
+  const scanPages = useMemo(() => (node ? uniqueFigurePages(node) : []), [node]);
 
   return (
     <main className="px-4 py-4 md:px-8 md:py-6 md:max-w-3xl">
@@ -99,6 +109,10 @@ export function SectionView({ path }: { path: string }) {
       {node && (
         <>
           <h1 className="mt-3 text-2xl font-semibold leading-tight">{node.title}</h1>
+          <p className="mt-1 text-xs text-muted">
+            p.{node.pageStart}
+            {node.pageEnd !== node.pageStart ? `–${node.pageEnd}` : ""}
+          </p>
 
           {node.children.length > 0 && (
             <ul className="mt-4 flex flex-col gap-1 rounded-xl border border-border bg-surface p-2">
@@ -145,42 +159,48 @@ export function SectionView({ path }: { path: string }) {
           </div>
 
           {mode === "read" && (
-            <article className="mt-4">
-              {/* Parent chapters: pick a subsection — avoids mixing Raptor/Police pages */}
+            <article className="manual-article mt-4">
               {node.children.length > 0 ? (
                 <p className="mb-4 text-sm text-muted">
-                  Open a subsection below for readable text and diagrams. Parent chapters
-                  span many variants.
+                  Open a subsection for the full reflowed article. Parent chapters span
+                  equipment variants.
                 </p>
               ) : (
                 <>
-                  {pageChunks.map((chunk) => (
-                    <section
-                      key={`${chunk.page}-${chunk.text.slice(0, 12)}`}
-                      className="mb-8 border-b border-border pb-6 last:border-0"
-                    >
-                      <div className="manual-sheet rounded-xl border border-border bg-[#f7f4ee] px-3 py-4 text-[#1a1a1a] dark:bg-[#1c1a16] dark:text-[#f2eee6]">
-                        <ManualText text={chunk.text} />
-                      </div>
-                      <PageFigure
-                        sourcePdf={node.sourcePdf}
-                        page={chunk.page}
-                        title={node.title}
-                      />
-                    </section>
-                  ))}
+                  <ManualText
+                    content={node.content}
+                    text={node.text}
+                    sourcePdf={node.sourcePdf}
+                    title={node.title}
+                  />
 
-                  {pageChunks.length <= 1 &&
-                    pageList
-                      .filter((p) => p !== pageChunks[0]?.page)
-                      .map((page) => (
-                        <PageFigure
-                          key={page}
-                          sourcePdf={node.sourcePdf}
-                          page={page}
-                          title={node.title}
-                        />
-                      ))}
+                  {pageList.length > 0 && (
+                    <div className="mt-8 border-t border-border pt-4">
+                      <button
+                        type="button"
+                        className="tap-target text-sm font-medium text-accent"
+                        onClick={() => setShowScans((v) => !v)}
+                        aria-expanded={showScans}
+                      >
+                        {showScans ? "Hide page scans" : "Open page scans"}
+                        <span className="ml-2 text-xs text-muted">
+                          ({scanPages.length || pageList.length})
+                        </span>
+                      </button>
+                      {showScans && (
+                        <div className="mt-4 flex flex-col gap-6">
+                          {(scanPages.length ? scanPages : pageList).map((page) => (
+                            <PageFigure
+                              key={page}
+                              sourcePdf={node.sourcePdf}
+                              page={page}
+                              title={node.title}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </>
               )}
             </article>

@@ -7,10 +7,12 @@ export function PageFigure({
   sourcePdf,
   page,
   title,
+  artId,
 }: {
   sourcePdf: string;
   page: number;
   title: string;
+  artId?: string;
 }) {
   const [failed, setFailed] = useState(false);
   const src = `/content/pages/${sourcePdf}/${page}.webp`;
@@ -27,6 +29,7 @@ export function PageFigure({
     <figure className="mt-3">
       <figcaption className="mb-2 text-xs font-medium tracking-wide text-muted uppercase">
         Page {page}
+        {artId ? ` · ${artId}` : ""}
       </figcaption>
       <div className="max-h-[75vh] overflow-auto overscroll-contain rounded-lg border border-border bg-[#ddd] touch-pan-x touch-pan-y">
         {/* Wider than the phone so diagrams stay readable; user pans horizontally */}
