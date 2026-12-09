@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ManualText } from "@/components/manual-text";
 import { VEHICLE } from "@/data/vehicle";
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n";
@@ -361,10 +362,8 @@ export function SectionView({ path }: { path: string }) {
                   ))}
                 </ul>
               )}
-              <article className="mt-5 whitespace-pre-wrap text-base leading-relaxed text-foreground/90">
-                {node.text || (
-                  <span className="text-muted">No extracted text for this node.</span>
-                )}
+              <article className="mt-5">
+                <ManualText text={node.text} />
               </article>
             </>
           )}
