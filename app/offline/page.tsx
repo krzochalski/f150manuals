@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { VehicleHeader } from "@/components/vehicle-header";
-import { useI18n } from "@/lib/i18n";
 
 const CACHE_NAME = "f150-offline-v1";
 
@@ -31,7 +30,6 @@ const KEY_URLS = [
 const BATCH_SIZE = 15;
 
 export default function OfflinePage() {
-  const { t } = useI18n();
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
@@ -77,7 +75,7 @@ export default function OfflinePage() {
         setProgress(Math.round((done / KEY_URLS.length) * 100));
       }
       setAvailable(true);
-      setStatus(t("availableOffline"));
+      setStatus("Available offline");
     } catch (e) {
       setStatus(e instanceof Error ? e.message : "Download failed");
       await checkCache();
@@ -91,10 +89,10 @@ export default function OfflinePage() {
       <VehicleHeader compact />
       <div className="px-4 py-4 md:px-8 md:py-6">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-xl font-semibold">{t("offline")}</h2>
+          <h2 className="text-xl font-semibold">Offline</h2>
           {available && (
             <span className="rounded-full bg-ok/20 px-2 py-0.5 text-xs font-medium text-ok">
-              {t("availableOffline")}
+              Available offline
             </span>
           )}
         </div>
@@ -122,7 +120,7 @@ export default function OfflinePage() {
           disabled={downloading}
           onClick={() => void onDownload()}
         >
-          {downloading ? "Downloading…" : t("downloadOffline")}
+          {downloading ? "Downloading…" : "Download for offline"}
         </button>
 
         {status && <p className="mt-3 text-sm text-muted">{status}</p>}

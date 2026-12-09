@@ -1,11 +1,9 @@
 "use client";
 
-import { useI18n } from "@/lib/i18n";
 import { useOnline } from "@/lib/online";
 
 export function StatusBar() {
   const online = useOnline();
-  const { t } = useI18n();
   return (
     <div
       className="flex items-center gap-2 px-4 py-1 text-xs md:px-8"
@@ -14,7 +12,7 @@ export function StatusBar() {
       <span
         className={`inline-block h-2 w-2 rounded-full ${online ? "bg-ok" : "bg-danger"}`}
       />
-      <span className="text-muted">{online ? t("online") : t("offlineStatus")}</span>
+      <span className="text-muted">{online ? "Online" : "Offline"}</span>
     </div>
   );
 }

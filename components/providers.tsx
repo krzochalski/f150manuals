@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { I18nProvider } from "@/lib/i18n";
 
 export function Providers({ children }: { children: ReactNode }) {
   useEffect(() => {
@@ -10,5 +9,5 @@ export function Providers({ children }: { children: ReactNode }) {
     void navigator.serviceWorker.register("/sw.js");
   }, []);
 
-  return <I18nProvider>{children}</I18nProvider>;
+  return <>{children}</>;
 }
