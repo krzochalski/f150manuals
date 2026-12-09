@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Auth/Firestore user data is not used — notes/bookmarks/service log are localStorage.
+// Auth/Firestore user data is not used — service log are localStorage.
 // Deny all cloud document access.
 service cloud.firestore {
   match /databases/{database}/documents {

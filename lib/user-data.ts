@@ -2,12 +2,6 @@
 
 import { useEffect, useState } from "react";
 
-export interface Bookmark {
-  id: string;
-  path: string;
-  title: string;
-}
-
 export interface ServiceEntry {
   id: string;
   date: string;
@@ -18,10 +12,7 @@ export interface ServiceEntry {
   intervalId?: string;
 }
 
-const KEYS = {
-  bookmarks: "f150.bookmarks",
-  service: "f150.serviceLog",
-} as const;
+const SERVICE_KEY = "f150.serviceLog";
 
 function readJson<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -68,24 +59,8 @@ function useLocalList<T>(key: string): [T[], (next: T[]) => void] {
   return [items, save];
 }
 
-export function useBookmarks() {
-  const [bookmarks, setBookmarks] = useLocalList<Bookmark>(KEYS.bookmarks);
-
-  function toggleBookmark(bookmark: { path: string; title: string }) {
-    const existing = bookmarks.find((b) => b.path === bookmark.path);
-    if (existing) {
-      setBookmarks(bookmarks.filter((b) => b.id !== existing.id));
-      return;
-    }
-    const id = bookmark.path.replace(/\//g, "_");
-    setBookmarks([{ id, path: bookmark.path, title: bookmark.title }, ...bookmarks]);
-  }
-
-  return { bookmarks, toggleBookmark };
-}
-
 export function useServiceLog() {
-  const [entries, setEntries] = useLocalList<ServiceEntry>(KEYS.service);
+  const [entries, setEntries] = useLocalList<ServiceEntry>(SERVICE_KEY);
 
   function addServiceEntry(entry: Omit<ServiceEntry, "id">) {
     const id = `svc_${Date.now()}`;

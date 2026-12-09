@@ -16,7 +16,7 @@ Defaults hide other engines, Raptor and Police Responder pages. Profile lives in
 ## Stack (Firebase Spark only)
 
 - Next.js App Router, static export (`output: 'export'`) → classic **Firebase Hosting**
-- Bookmarks and service log on **device localStorage** (no sign-in)
+- Service log on **device localStorage** (no sign-in)
 - Optional Firebase Analytics only
 - **Serwist** service worker (`public/sw.js`) for shell precache + offline navigations
 - **No** App Hosting, Cloud Functions, or Cloud Storage (those need Blaze)
@@ -93,7 +93,7 @@ Never run a bare `firebase deploy` that might include Functions/App Hosting.
 2. Open `/offline` → **Download for offline**; confirm progress reaches 100% and **Available offline** badge.
 3. DevTools → Application → Cache Storage → `f150-offline-v1` contains JSON + PDFs.
 4. Turn on **Offline** in DevTools → reload `/`, `/map`, `/content/manual.json` still load.
-5. Install PWA (Chrome → Install app); airplane mode → open installed app → browse a bookmarked section.
+5. Install PWA (Chrome → Install app); airplane mode → open installed app → open a section and search.
 
 Large WebP page stacks are cached on first view or via Serwist runtime caching; full 700+ owner pages are intentionally not in the default precache manifest.
 
