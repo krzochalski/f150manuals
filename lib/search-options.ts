@@ -1,13 +1,13 @@
 /** Must match the options used when building public/content/search-index.json */
 export const SEARCH_INDEX_OPTIONS = {
-  fields: ["title", "text"],
-  storeFields: ["title", "path", "sourcePdf", "pageStart"],
+  fields: ["title", "text"] as string[],
+  storeFields: ["title", "path", "sourcePdf", "pageStart"] as string[],
   searchOptions: {
     boost: { title: 3 },
-    fuzzy: 0.2,
+    fuzzy: 0.2 as number,
     prefix: true,
   },
-} as const;
+};
 
 export interface SearchHit {
   id: string;
