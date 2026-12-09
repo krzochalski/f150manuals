@@ -9,6 +9,7 @@
 import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { VEHICLE } from "../data/vehicle";
 import { buildHeadingTree } from "./lib/headings";
 import { renderPagesToWebp } from "./lib/images";
 import { buildOutlineTree, countNodes, formatTreePreview } from "./lib/outline";
@@ -115,6 +116,24 @@ async function main() {
   await writeFile(manualPath, JSON.stringify(allTrees, null, 2));
   console.log(`\nWrote ${path.relative(ROOT, manualPath)}`);
 
+  const vehiclePath = path.join(opts.outDir, "vehicle.json");
+  await writeFile(
+    vehiclePath,
+    JSON.stringify(
+      {
+        ...VEHICLE,
+        generatedAt: new Date().toISOString(),
+        notes: [
+          "Profile is locked to this VIN. Manual UI defaults to 5.0L sections.",
+          "Trim (XLT Sport), 6.5 ft bed and LPG are owner-confirmed (not all encoded in VIN).",
+        ],
+      },
+      null,
+      2,
+    ),
+  );
+  console.log(`Wrote ${path.relative(ROOT, vehiclePath)}`);
+
   const index = buildSearchIndexJson(allTrees);
   const indexPath = path.join(opts.outDir, "search-index.json");
   await writeFile(indexPath, JSON.stringify(index));
@@ -125,7 +144,7 @@ async function main() {
   await mkdir(path.dirname(previewPath), { recursive: true });
   await writeFile(
     previewPath,
-    `# F-150 manual tree preview\n# Generated ${new Date().toISOString()}\n# Sources: ${sources.join(", ")}\n\n${preview}\n`,
+    `# F-150 manual tree preview\n# VIN ${VEHICLE.vin} · ${VEHICLE.displayName}\n# Generated ${new Date().toISOString()}\n# Sources: ${sources.join(", ")}\n# Engine filter default: ${VEHICLE.engine.filterKey}\n\n${preview}\n`,
   );
   console.log(`Wrote ${path.relative(ROOT, previewPath)}`);
 

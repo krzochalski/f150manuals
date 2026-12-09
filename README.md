@@ -1,6 +1,17 @@
 # F-150 Manual
 
-Mobile-first interactive owner's manual for a **2023 Ford F-150 XLT Sport SuperCrew 4x4** (5.0L Ti-VCT V8 + LPG), VIN `1FTFW1E53PKF20002`.
+Mobile-first interactive owner's manual **locked to one truck**:
+
+| | |
+|---|---|
+| **VIN** | `1FTFW1E53PKF20002` |
+| **Vehicle** | 2023 Ford F-150 XLT Sport SuperCrew 4×4 |
+| **Engine** | 5.0L Ti-VCT V8 (VIN engine code `5`) + aftermarket LPG |
+| **Trans** | 10R80 10-speed · MERCON ULV |
+| **Bed / WB** | 6.5 ft · 157″ |
+| **Plant** | Kansas City, MO (NHTSA) |
+
+Defaults hide other engines, Raptor and Police Responder pages. Profile lives in [`data/vehicle.ts`](data/vehicle.ts).
 
 ## Stack (Firebase Spark only)
 

@@ -1,5 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { BottomNav } from "@/components/bottom-nav";
+import { VEHICLE } from "@/data/vehicle";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,10 +15,28 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "F-150 Manual",
-  description:
-    "Interactive owner's manual for a 2023 Ford F-150 XLT Sport SuperCrew 4x4 (5.0L + LPG).",
+  title: {
+    default: `${VEHICLE.shortName} Manual`,
+    template: `%s · ${VEHICLE.shortName}`,
+  },
+  description: `VIN-matched interactive owner's manual for ${VEHICLE.displayName} (${VEHICLE.vin}).`,
   robots: { index: false, follow: false },
+  applicationName: "F-150 Manual",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: VEHICLE.shortName,
+  },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0c0e10",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  viewportFit: "cover",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -25,7 +45,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full bg-background text-foreground">
+        <div className="pb-nav mx-auto min-h-full w-full max-w-lg">{children}</div>
+        <BottomNav />
+      </body>
     </html>
   );
 }

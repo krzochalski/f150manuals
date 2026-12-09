@@ -1,26 +1,68 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Garage-first dark theme (default). High contrast readable in sunlight via .hc */
+  --background: #0c0e10;
+  --foreground: #f2f4f5;
+  --muted: #9aa3ab;
+  --surface: #161a1e;
+  --surface-2: #1e2429;
+  --border: #2a3238;
+  --accent: #e8a317;
+  --accent-fg: #14110a;
+  --danger: #ff5c5c;
+  --ok: #3dd68c;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --nav-height: 4rem;
+}
+
+.hc {
+  --background: #000000;
+  --foreground: #ffffff;
+  --muted: #d0d0d0;
+  --surface: #111111;
+  --surface-2: #1a1a1a;
+  --border: #555555;
+  --accent: #ffcc00;
+  --accent-fg: #000000;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  padding-top: var(--safe-top);
+}
+
+/* Bottom nav clearance for thumb reach */
+.pb-nav {
+  padding-bottom: calc(var(--nav-height) + var(--safe-bottom) + 0.75rem);
+}
+
+.tap-target {
+  min-height: 48px;
+  min-width: 48px;
 }

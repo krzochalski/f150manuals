@@ -10,7 +10,6 @@ export async function openPdf(path: string): Promise<PDFDocumentProxy> {
   return getDocument({
     data,
     useSystemFonts: true,
-    isEvalSupported: false,
     disableFontFace: true,
   }).promise;
 }

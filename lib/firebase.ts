@@ -56,7 +56,6 @@ let dbInstance: Firestore | undefined;
 export function getDb(): Firestore {
   if (dbInstance) return dbInstance;
   if (typeof window === "undefined") {
-    // Static export path: no persistent cache on the server.
     dbInstance = getFirestore(firebaseApp);
     return dbInstance;
   }
@@ -77,6 +76,3 @@ export const analyticsReady: Promise<Analytics | null> =
       : isSupported()
           .then((ok) => (ok ? getAnalytics(firebaseApp) : null))
           .catch(() => null);
-
-export const ALLOWED_EMAIL =
-  process.env.NEXT_PUBLIC_ALLOWED_EMAIL?.trim().toLowerCase() ?? "";
