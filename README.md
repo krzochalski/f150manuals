@@ -16,7 +16,7 @@ Defaults hide other engines, Raptor and Police Responder pages. Profile lives in
 ## Stack (Firebase Spark only)
 
 - Next.js App Router, static export (`output: 'export'`) → classic **Firebase Hosting**
-- Notes, bookmarks and service log on **device localStorage** (no sign-in)
+- Bookmarks and service log on **device localStorage** (no sign-in)
 - Optional Firebase Analytics only
 - **Serwist** service worker (`public/sw.js`) for shell precache + offline navigations
 - **No** App Hosting, Cloud Functions, or Cloud Storage (those need Blaze)

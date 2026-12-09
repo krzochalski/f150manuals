@@ -7,7 +7,7 @@ import { PageFigure } from "@/components/page-figure";
 import { VEHICLE } from "@/data/vehicle";
 import { useI18n } from "@/lib/i18n";
 import { splitTextByManualPages } from "@/lib/split-pages";
-import { useBookmarks, useNotes } from "@/lib/user-data";
+import { useBookmarks } from "@/lib/user-data";
 
 interface ManualNode {
   id: string;
@@ -51,11 +51,8 @@ function flattenTree(nodes: ManualNode[]): ManualNode[] {
 export function SectionView({ path }: { path: string }) {
   const { t } = useI18n();
   const { bookmarks, toggleBookmark } = useBookmarks();
-  const { notes, saveNote } = useNotes();
   const [tree, setTree] = useState<ManualNode[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [noteBody, setNoteBody] = useState("");
-  const [noteSaving, setNoteSaving] = useState(false);
   /** Mobile-first: read mode (text+figures). Optional full-page strip. */
   const [mode, setMode] = useState<"read" | "pages">("read");
 
@@ -83,11 +80,6 @@ export function SectionView({ path }: { path: string }) {
     () => bookmarks.find((b) => b.path === path),
     [bookmarks, path],
   );
-  const note = useMemo(() => notes.find((n) => n.path === path), [notes, path]);
-
-  useEffect(() => {
-    setNoteBody(note?.body ?? "");
-  }, [note?.body, path]);
 
   useEffect(() => {
     setMode("read");
@@ -117,16 +109,6 @@ export function SectionView({ path }: { path: string }) {
     if (!node) return;
     toggleBookmark({ path: node.path, title: node.title });
   }, [node, toggleBookmark]);
-
-  const onSaveNote = useCallback(() => {
-    if (!node) return;
-    setNoteSaving(true);
-    try {
-      saveNote({ path: node.path, title: node.title, body: noteBody });
-    } finally {
-      setNoteSaving(false);
-    }
-  }, [node, noteBody, saveNote]);
 
   return (
     <main className="px-4 py-4 md:px-8 md:py-6 md:max-w-3xl">
@@ -272,26 +254,6 @@ export function SectionView({ path }: { path: string }) {
               ))}
             </div>
           )}
-
-          <div className="mt-4 rounded-xl border border-border bg-surface p-3">
-            <label className="block text-xs font-semibold uppercase tracking-wide text-muted">
-              {t("notes")}
-            </label>
-            <textarea
-              className="tap-target mt-2 min-h-[5rem] w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-              value={noteBody}
-              onChange={(e) => setNoteBody(e.target.value)}
-              placeholder={t("addNote")}
-            />
-            <button
-              type="button"
-              className="tap-target mt-2 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg disabled:opacity-50"
-              disabled={noteSaving}
-              onClick={onSaveNote}
-            >
-              {noteSaving ? "…" : t("addNote")}
-            </button>
-          </div>
 
           <nav className="mt-8 flex justify-between gap-4 border-t border-border pt-4 text-sm">
             {nav.prev ? (

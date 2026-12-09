@@ -8,14 +8,6 @@ export interface Bookmark {
   title: string;
 }
 
-export interface Note {
-  id: string;
-  path: string;
-  title: string;
-  body: string;
-  updatedAt?: string;
-}
-
 export interface ServiceEntry {
   id: string;
   date: string;
@@ -28,7 +20,6 @@ export interface ServiceEntry {
 
 const KEYS = {
   bookmarks: "f150.bookmarks",
-  notes: "f150.notes",
   service: "f150.serviceLog",
 } as const;
 
@@ -91,28 +82,6 @@ export function useBookmarks() {
   }
 
   return { bookmarks, toggleBookmark };
-}
-
-export function useNotes() {
-  const [notes, setNotes] = useLocalList<Note>(KEYS.notes);
-
-  function saveNote(note: { path: string; title: string; body: string }) {
-    const existing = notes.find((n) => n.path === note.path);
-    const updatedAt = new Date().toISOString();
-    if (existing) {
-      setNotes(
-        notes.map((n) =>
-          n.id === existing.id ? { ...existing, ...note, updatedAt } : n,
-        ),
-      );
-      return existing.id;
-    }
-    const id = `note_${Date.now()}`;
-    setNotes([{ id, ...note, updatedAt }, ...notes]);
-    return id;
-  }
-
-  return { notes, saveNote };
 }
 
 export function useServiceLog() {

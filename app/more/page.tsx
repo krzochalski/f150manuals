@@ -81,7 +81,7 @@ export default function MorePage() {
             {VEHICLE.cab} {VEHICLE.drive} · {VEHICLE.bedLengthFt} ft bed
           </p>
           <p className="mt-3 text-xs text-muted">
-            Notes, bookmarks and service log stay on this device (no sign-in).
+            Bookmarks and service log stay on this device.
           </p>
         </div>
       </div>
