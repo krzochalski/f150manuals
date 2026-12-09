@@ -162,7 +162,6 @@ async function main() {
     path.join(opts.outDir, "towing.json"),
     JSON.stringify(
       {
-        vin: VEHICLE.vin,
         match: {
           engine: VEHICLE.engine.label,
           cab: VEHICLE.cab,
