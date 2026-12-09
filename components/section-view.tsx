@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ManualText } from "@/components/manual-text";
+import { PageFigure } from "@/components/page-figure";
 import { VEHICLE } from "@/data/vehicle";
 import { useI18n } from "@/lib/i18n";
+import { splitTextByManualPages } from "@/lib/split-pages";
 import { useBookmarks, useNotes } from "@/lib/user-data";
 
 interface ManualNode {
@@ -46,42 +48,6 @@ function flattenTree(nodes: ManualNode[]): ManualNode[] {
   return out;
 }
 
-function PageImage({
-  sourcePdf,
-  page,
-  title,
-}: {
-  sourcePdf: string;
-  page: number;
-  title: string;
-}) {
-  const [failed, setFailed] = useState(false);
-  const src = `/content/pages/${sourcePdf}/${page}.webp`;
-
-  if (failed) {
-    return (
-      <div className="flex min-h-[240px] items-center justify-center rounded-lg border border-dashed border-border bg-surface px-4 text-center text-sm text-muted">
-        Page {page} image missing. Run{" "}
-        <code className="mx-1">pnpm ingest</code> without{" "}
-        <code className="mx-1">--skip-images</code>.
-      </div>
-    );
-  }
-
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- static WebP from ingest; unoptimized export
-    <img
-      src={src}
-      alt={`${title} — page ${page}`}
-      loading="eager"
-      decoding="async"
-      onError={() => setFailed(true)}
-      className="mx-auto block h-auto w-full max-w-2xl bg-white object-contain"
-      style={{ minHeight: "200px" }}
-    />
-  );
-}
-
 export function SectionView({ path }: { path: string }) {
   const { t } = useI18n();
   const { bookmarks, toggleBookmark } = useBookmarks();
@@ -90,8 +56,8 @@ export function SectionView({ path }: { path: string }) {
   const [error, setError] = useState<string | null>(null);
   const [noteBody, setNoteBody] = useState("");
   const [noteSaving, setNoteSaving] = useState(false);
-  const [tab, setTab] = useState<"pages" | "text">("pages");
-  const [pageIndex, setPageIndex] = useState(0);
+  /** Mobile-first: read mode (text+figures). Optional full-page strip. */
+  const [mode, setMode] = useState<"read" | "pages">("read");
 
   useEffect(() => {
     fetch("/content/manual.json")
@@ -117,7 +83,6 @@ export function SectionView({ path }: { path: string }) {
     () => bookmarks.find((b) => b.path === path),
     [bookmarks, path],
   );
-
   const note = useMemo(() => notes.find((n) => n.path === path), [notes, path]);
 
   useEffect(() => {
@@ -125,8 +90,7 @@ export function SectionView({ path }: { path: string }) {
   }, [note?.body, path]);
 
   useEffect(() => {
-    setPageIndex(0);
-    setTab("pages");
+    setMode("read");
   }, [path]);
 
   const pdfHref = useMemo(() => {
@@ -135,16 +99,19 @@ export function SectionView({ path }: { path: string }) {
     return `/content/pdfs/${encodeURIComponent(file)}#page=${node.pageStart}`;
   }, [node]);
 
-  const pages = useMemo(() => {
+  const pageChunks = useMemo(() => {
     if (!node) return [];
-    const list: number[] = [];
-    // Cap runaway chapter ranges (e.g. Index) to keep UI usable
     const end = Math.min(node.pageEnd, node.pageStart + 24);
-    for (let p = node.pageStart; p <= end; p++) list.push(p);
-    return list;
+    return splitTextByManualPages(node.text, node.pageStart, end);
   }, [node]);
 
-  const currentPage = pages[pageIndex] ?? pages[0];
+  const pageList = useMemo(() => {
+    if (!node) return [] as number[];
+    const end = Math.min(node.pageEnd, node.pageStart + 24);
+    const pages: number[] = [];
+    for (let p = node.pageStart; p <= end; p++) pages.push(p);
+    return pages;
+  }, [node]);
 
   const onToggleBookmark = useCallback(() => {
     if (!node) return;
@@ -162,27 +129,28 @@ export function SectionView({ path }: { path: string }) {
   }, [node, noteBody, saveNote]);
 
   return (
-    <main className="px-4 py-4 md:px-8 md:py-6 md:max-w-4xl">
+    <main className="px-4 py-4 md:px-8 md:py-6 md:max-w-3xl">
       <Link href="/map" className="tap-target inline-flex items-center text-sm text-accent">
-        ← Map
+        ← Contents
       </Link>
       {!path && (
-        <p className="mt-4 text-sm text-muted">Pick a section from the manual map.</p>
+        <p className="mt-4 text-sm text-muted">Pick a section from the table of contents.</p>
       )}
       {error && <p className="mt-4 text-sm text-danger">{error}</p>}
       {!error && path && !node && (
         <p className="mt-4 text-sm text-muted">Loading section…</p>
       )}
+
       {node && (
         <>
           <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
-            <div>
+            <div className="min-w-0 flex-1">
               <h1 className="text-2xl font-semibold leading-tight">{node.title}</h1>
               <p className="mt-1 text-sm text-muted">
                 p.{node.pageStart}–{node.pageEnd}
                 {node.engineFilter
                   ? ` · ${node.engineFilter}`
-                  : ` · ${VEHICLE.engine.filterKey} default`}
+                  : ` · ${VEHICLE.engine.filterKey}`}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -193,7 +161,7 @@ export function SectionView({ path }: { path: string }) {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Open PDF @ p.{node.pageStart}
+                  Open PDF
                 </a>
               )}
               <button
@@ -206,129 +174,103 @@ export function SectionView({ path }: { path: string }) {
             </div>
           </div>
 
+          {node.children.length > 0 && (
+            <ul className="mt-4 flex flex-col gap-1 rounded-xl border border-border bg-surface p-2">
+              {node.children.map((c) => (
+                <li key={c.id}>
+                  <Link
+                    href={`/section/${c.path}`}
+                    className="tap-target block rounded-lg px-3 py-2 text-sm active:bg-surface-2"
+                  >
+                    {c.title}
+                    <span className="ml-2 text-xs text-muted">p.{c.pageStart}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+
           <div
             className="mt-4 grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface p-1"
             role="tablist"
-            aria-label="Section content"
           >
             <button
               type="button"
               role="tab"
-              aria-selected={tab === "pages"}
+              aria-selected={mode === "read"}
               className={`tap-target rounded-lg text-sm font-medium ${
-                tab === "pages" ? "bg-accent text-accent-fg" : "text-muted"
+                mode === "read" ? "bg-accent text-accent-fg" : "text-muted"
               }`}
-              onClick={() => setTab("pages")}
+              onClick={() => setMode("read")}
             >
-              Pages
+              Read
             </button>
             <button
               type="button"
               role="tab"
-              aria-selected={tab === "text"}
+              aria-selected={mode === "pages"}
               className={`tap-target rounded-lg text-sm font-medium ${
-                tab === "text" ? "bg-accent text-accent-fg" : "text-muted"
+                mode === "pages" ? "bg-accent text-accent-fg" : "text-muted"
               }`}
-              onClick={() => setTab("text")}
+              onClick={() => setMode("pages")}
             >
-              Text
+              Pages only
             </button>
           </div>
 
-          {tab === "pages" && pages.length > 0 && currentPage != null && (
-            <section className="mt-4">
-              <div className="overflow-auto rounded-xl border border-border bg-surface touch-pan-x touch-pan-y">
-                <div className="min-w-0 p-1 sm:p-2">
-                  <PageImage
-                    sourcePdf={node.sourcePdf}
-                    page={currentPage}
-                    title={node.title}
-                  />
-                </div>
-              </div>
-
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  className="tap-target rounded-lg border border-border bg-surface px-4 text-sm disabled:opacity-40"
-                  disabled={pageIndex <= 0}
-                  onClick={() => setPageIndex((i) => Math.max(0, i - 1))}
-                >
-                  ← Prev
-                </button>
-                <p className="text-sm text-muted">
-                  Page {currentPage}
-                  {pages.length > 1 ? ` · ${pageIndex + 1}/${pages.length}` : ""}
+          {mode === "read" && (
+            <article className="mt-4">
+              {/* Parent chapters: pick a subsection — avoids mixing Raptor/Police pages */}
+              {node.children.length > 0 ? (
+                <p className="mb-4 text-sm text-muted">
+                  Open a subsection below for readable text and diagrams. Parent chapters
+                  span many variants.
                 </p>
-                <button
-                  type="button"
-                  className="tap-target rounded-lg border border-border bg-surface px-4 text-sm disabled:opacity-40"
-                  disabled={pageIndex >= pages.length - 1}
-                  onClick={() =>
-                    setPageIndex((i) => Math.min(pages.length - 1, i + 1))
-                  }
-                >
-                  Next →
-                </button>
-              </div>
-
-              {pages.length > 1 && (
-                <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-                  {pages.map((page, i) => (
-                    <button
-                      key={page}
-                      type="button"
-                      onClick={() => setPageIndex(i)}
-                      className={`h-20 w-14 shrink-0 overflow-hidden rounded border ${
-                        i === pageIndex ? "border-accent" : "border-border"
-                      }`}
-                      aria-label={`Go to page ${page}`}
+              ) : (
+                <>
+                  {pageChunks.map((chunk) => (
+                    <section
+                      key={`${chunk.page}-${chunk.text.slice(0, 12)}`}
+                      className="mb-8 border-b border-border pb-6 last:border-0"
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={`/content/pages/${node.sourcePdf}/${page}.webp`}
-                        alt=""
-                        loading="lazy"
-                        className="h-full w-full object-cover object-top bg-white"
+                      <div className="manual-sheet rounded-xl border border-border bg-[#f7f4ee] px-3 py-4 text-[#1a1a1a] dark:bg-[#1c1a16] dark:text-[#f2eee6]">
+                        <ManualText text={chunk.text} />
+                      </div>
+                      <PageFigure
+                        sourcePdf={node.sourcePdf}
+                        page={chunk.page}
+                        title={node.title}
                       />
-                    </button>
+                    </section>
                   ))}
-                </div>
-              )}
 
-              {node.pageEnd - node.pageStart + 1 > pages.length && (
-                <p className="mt-2 text-xs text-muted">
-                  Showing first {pages.length} of {node.pageEnd - node.pageStart + 1}{" "}
-                  pages. Open the PDF for the rest.
-                </p>
+                  {pageChunks.length <= 1 &&
+                    pageList
+                      .filter((p) => p !== pageChunks[0]?.page)
+                      .map((page) => (
+                        <PageFigure
+                          key={page}
+                          sourcePdf={node.sourcePdf}
+                          page={page}
+                          title={node.title}
+                        />
+                      ))}
+                </>
               )}
-            </section>
+            </article>
           )}
 
-          {tab === "pages" && pages.length === 0 && (
-            <p className="mt-4 text-sm text-muted">No page range for this section.</p>
-          )}
-
-          {tab === "text" && (
-            <>
-              {node.children.length > 0 && (
-                <ul className="mt-4 flex flex-col gap-1 rounded-xl border border-border bg-surface p-2">
-                  {node.children.map((c) => (
-                    <li key={c.id}>
-                      <Link
-                        href={`/section/${c.path}`}
-                        className="tap-target block rounded-lg px-3 py-2 text-sm active:bg-surface-2"
-                      >
-                        {c.title}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <article className="mt-5">
-                <ManualText text={node.text} />
-              </article>
-            </>
+          {mode === "pages" && (
+            <div className="mt-4 flex flex-col gap-6">
+              {pageList.map((page) => (
+                <PageFigure
+                  key={page}
+                  sourcePdf={node.sourcePdf}
+                  page={page}
+                  title={node.title}
+                />
+              ))}
+            </div>
           )}
 
           <div className="mt-4 rounded-xl border border-border bg-surface p-3">
@@ -349,7 +291,6 @@ export function SectionView({ path }: { path: string }) {
             >
               {noteSaving ? "…" : t("addNote")}
             </button>
-            <p className="mt-2 text-[11px] text-muted">Saved on this device.</p>
           </div>
 
           <nav className="mt-8 flex justify-between gap-4 border-t border-border pt-4 text-sm">

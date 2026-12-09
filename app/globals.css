@@ -72,3 +72,15 @@ body {
   min-height: 48px;
   min-width: 48px;
 }
+
+/* Readable manual sheet on phone */
+.manual-sheet {
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.manual-sheet .manual-prose p,
+.manual-sheet .manual-prose li {
+  font-size: 16px;
+  line-height: 1.65;
+}
