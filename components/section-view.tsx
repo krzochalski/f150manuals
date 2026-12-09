@@ -4,16 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ManualText } from "@/components/manual-text";
 import { VEHICLE } from "@/data/vehicle";
-import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n";
-import {
-  saveNote,
-  toggleBookmark,
-  watchBookmarks,
-  watchNotes,
-  type Bookmark,
-  type Note,
-} from "@/lib/user-data";
+import { useBookmarks, useNotes } from "@/lib/user-data";
 
 interface ManualNode {
   id: string;
@@ -91,12 +83,11 @@ function PageImage({
 }
 
 export function SectionView({ path }: { path: string }) {
-  const { user, signIn } = useAuth();
   const { t } = useI18n();
+  const { bookmarks, toggleBookmark } = useBookmarks();
+  const { notes, saveNote } = useNotes();
   const [tree, setTree] = useState<ManualNode[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
-  const [notes, setNotes] = useState<Note[]>([]);
   const [noteBody, setNoteBody] = useState("");
   const [noteSaving, setNoteSaving] = useState(false);
   const [tab, setTab] = useState<"pages" | "text">("pages");
@@ -111,20 +102,6 @@ export function SectionView({ path }: { path: string }) {
       .then((data: ManualNode[]) => setTree(data))
       .catch((e: Error) => setError(e.message));
   }, []);
-
-  useEffect(() => {
-    if (!user) {
-      setBookmarks([]);
-      setNotes([]);
-      return;
-    }
-    const u1 = watchBookmarks(user.uid, setBookmarks);
-    const u2 = watchNotes(user.uid, setNotes);
-    return () => {
-      u1();
-      u2();
-    };
-  }, [user]);
 
   const node = useMemo(() => (path ? findNode(tree, path) : null), [tree, path]);
 
@@ -169,24 +146,20 @@ export function SectionView({ path }: { path: string }) {
 
   const currentPage = pages[pageIndex] ?? pages[0];
 
-  const onToggleBookmark = useCallback(async () => {
-    if (!user || !node) return;
-    await toggleBookmark(user.uid, { path: node.path, title: node.title }, bookmark?.id);
-  }, [user, node, bookmark?.id]);
+  const onToggleBookmark = useCallback(() => {
+    if (!node) return;
+    toggleBookmark({ path: node.path, title: node.title });
+  }, [node, toggleBookmark]);
 
-  const onSaveNote = useCallback(async () => {
-    if (!user || !node) return;
+  const onSaveNote = useCallback(() => {
+    if (!node) return;
     setNoteSaving(true);
     try {
-      await saveNote(
-        user.uid,
-        { path: node.path, title: node.title, body: noteBody },
-        note?.id,
-      );
+      saveNote({ path: node.path, title: node.title, body: noteBody });
     } finally {
       setNoteSaving(false);
     }
-  }, [user, node, noteBody, note?.id]);
+  }, [node, noteBody, saveNote]);
 
   return (
     <main className="px-4 py-4 md:px-8 md:py-6 md:max-w-4xl">
@@ -223,23 +196,13 @@ export function SectionView({ path }: { path: string }) {
                   Open PDF @ p.{node.pageStart}
                 </a>
               )}
-              {user ? (
-                <button
-                  type="button"
-                  className="tap-target rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium"
-                  onClick={() => void onToggleBookmark()}
-                >
-                  {bookmark ? "★ Bookmarked" : `☆ ${t("starSection")}`}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="tap-target rounded-lg border border-dashed border-border px-3 py-1.5 text-xs text-muted"
-                  onClick={() => void signIn()}
-                >
-                  {t("signIn")} · {t("starSection")}
-                </button>
-              )}
+              <button
+                type="button"
+                className="tap-target rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium"
+                onClick={onToggleBookmark}
+              >
+                {bookmark ? "★ Bookmarked" : `☆ ${t("starSection")}`}
+              </button>
             </div>
           </div>
 
@@ -368,27 +331,26 @@ export function SectionView({ path }: { path: string }) {
             </>
           )}
 
-          {user && (
-            <div className="mt-4 rounded-xl border border-border bg-surface p-3">
-              <label className="block text-xs font-semibold uppercase tracking-wide text-muted">
-                {t("notes")}
-              </label>
-              <textarea
-                className="tap-target mt-2 min-h-[5rem] w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-                value={noteBody}
-                onChange={(e) => setNoteBody(e.target.value)}
-                placeholder={t("addNote")}
-              />
-              <button
-                type="button"
-                className="tap-target mt-2 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg disabled:opacity-50"
-                disabled={noteSaving}
-                onClick={() => void onSaveNote()}
-              >
-                {noteSaving ? "…" : t("addNote")}
-              </button>
-            </div>
-          )}
+          <div className="mt-4 rounded-xl border border-border bg-surface p-3">
+            <label className="block text-xs font-semibold uppercase tracking-wide text-muted">
+              {t("notes")}
+            </label>
+            <textarea
+              className="tap-target mt-2 min-h-[5rem] w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+              value={noteBody}
+              onChange={(e) => setNoteBody(e.target.value)}
+              placeholder={t("addNote")}
+            />
+            <button
+              type="button"
+              className="tap-target mt-2 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg disabled:opacity-50"
+              disabled={noteSaving}
+              onClick={onSaveNote}
+            >
+              {noteSaving ? "…" : t("addNote")}
+            </button>
+            <p className="mt-2 text-[11px] text-muted">Saved on this device.</p>
+          </div>
 
           <nav className="mt-8 flex justify-between gap-4 border-t border-border pt-4 text-sm">
             {nav.prev ? (

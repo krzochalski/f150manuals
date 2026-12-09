@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { AuthProvider } from "@/lib/auth-context";
 import { I18nProvider } from "@/lib/i18n";
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -11,9 +10,5 @@ export function Providers({ children }: { children: ReactNode }) {
     void navigator.serviceWorker.register("/sw.js");
   }, []);
 
-  return (
-    <I18nProvider>
-      <AuthProvider>{children}</AuthProvider>
-    </I18nProvider>
-  );
+  return <I18nProvider>{children}</I18nProvider>;
 }

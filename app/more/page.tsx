@@ -3,11 +3,9 @@
 import Link from "next/link";
 import { VehicleHeader } from "@/components/vehicle-header";
 import { VEHICLE } from "@/data/vehicle";
-import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n";
 
 export default function MorePage() {
-  const { user, signIn, signOut } = useAuth();
   const { lang, setLang, t, highContrast, setHighContrast } = useI18n();
 
   return (
@@ -52,7 +50,7 @@ export default function MorePage() {
                   type="button"
                   className={`tap-target rounded-lg px-3 py-1.5 text-sm uppercase ${
                     lang === code
-                      ? "bg-accent text-background font-semibold"
+                      ? "bg-accent text-accent-fg font-semibold"
                       : "border border-border"
                   }`}
                   onClick={() => setLang(code)}
@@ -67,29 +65,11 @@ export default function MorePage() {
             <span className="text-sm font-medium">{t("highContrast")}</span>
             <input
               type="checkbox"
-              className="h-5 w-5 accent-accent"
+              className="h-5 w-5 accent-[var(--accent)]"
               checked={highContrast}
               onChange={(e) => setHighContrast(e.target.checked)}
             />
           </label>
-
-          {user ? (
-            <button
-              type="button"
-              className="tap-target rounded-lg border border-border px-3 py-2 text-sm"
-              onClick={() => void signOut()}
-            >
-              {t("signOut")} · {user.email}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="tap-target rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-background"
-              onClick={() => void signIn()}
-            >
-              {t("signIn")}
-            </button>
-          )}
         </div>
 
         <div className="mt-6 rounded-xl border border-border bg-surface px-4 py-3 text-sm">
@@ -99,6 +79,9 @@ export default function MorePage() {
             {VEHICLE.displayName}
             <br />
             {VEHICLE.engine.label} · {VEHICLE.transmission.code}
+          </p>
+          <p className="mt-3 text-xs text-muted">
+            Notes, bookmarks and service log stay on this device (no sign-in).
           </p>
         </div>
       </div>

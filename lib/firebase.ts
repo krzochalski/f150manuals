@@ -4,19 +4,6 @@ import {
   isSupported,
   type Analytics,
 } from "firebase/analytics";
-import {
-  getAuth,
-  indexedDBLocalPersistence,
-  initializeAuth,
-  type Auth,
-} from "firebase/auth";
-import {
-  getFirestore,
-  initializeFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
-  type Firestore,
-} from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -34,38 +21,6 @@ function createApp(): FirebaseApp {
 }
 
 export const firebaseApp = createApp();
-
-let authInstance: Auth | undefined;
-export function getFirebaseAuth(): Auth {
-  if (authInstance) return authInstance;
-  if (typeof window === "undefined") {
-    authInstance = getAuth(firebaseApp);
-    return authInstance;
-  }
-  try {
-    authInstance = initializeAuth(firebaseApp, {
-      persistence: indexedDBLocalPersistence,
-    });
-  } catch {
-    authInstance = getAuth(firebaseApp);
-  }
-  return authInstance;
-}
-
-let dbInstance: Firestore | undefined;
-export function getDb(): Firestore {
-  if (dbInstance) return dbInstance;
-  if (typeof window === "undefined") {
-    dbInstance = getFirestore(firebaseApp);
-    return dbInstance;
-  }
-  dbInstance = initializeFirestore(firebaseApp, {
-    localCache: persistentLocalCache({
-      tabManager: persistentMultipleTabManager(),
-    }),
-  });
-  return dbInstance;
-}
 
 /** Analytics only in the browser, when supported and online. Never blocks SSR/offline. */
 export const analyticsReady: Promise<Analytics | null> =

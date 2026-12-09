@@ -16,15 +16,15 @@ Defaults hide other engines, Raptor and Police Responder pages. Profile lives in
 ## Stack (Firebase Spark only)
 
 - Next.js App Router, static export (`output: 'export'`) → classic **Firebase Hosting**
-- Firebase **Auth** (Google) + **Firestore** (notes, bookmarks, service log)
+- Notes, bookmarks and service log on **device localStorage** (no sign-in)
+- Optional Firebase Analytics only
 - **Serwist** service worker (`public/sw.js`) for shell precache + offline navigations
 - **No** App Hosting, Cloud Functions, or Cloud Storage (those need Blaze)
 
 ### Enable in Firebase console (`f150-manual`)
 
-1. Authentication → Google provider
-2. Cloud Firestore
-3. Hosting (classic)
+1. Hosting (classic)
+2. (Optional) Analytics
 
 Do **not** upgrade to Blaze and do **not** enable App Hosting / Functions / Storage.
 
@@ -82,7 +82,7 @@ pnpm build           # next export → out/, then Serwist injects sw.js
 ```bash
 pnpm ingest
 pnpm build
-firebase deploy --only hosting,firestore
+firebase deploy --only hosting
 ```
 
 Never run a bare `firebase deploy` that might include Functions/App Hosting.

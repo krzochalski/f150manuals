@@ -1,10 +1,10 @@
 "use client";
 
-import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n";
+import { useOnline } from "@/lib/online";
 
 export function StatusBar() {
-  const { online } = useAuth();
+  const online = useOnline();
   const { t } = useI18n();
   return (
     <div
