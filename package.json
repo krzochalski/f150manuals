@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && serwist build serwist.config.mjs && cp public/sw.js out/sw.js",
+    "serwist": "serwist build serwist.config.mjs",
     "start": "next start",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -13,18 +14,24 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@serwist/cli": "^9.6.0",
+    "@serwist/next": "^9.6.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "concurrently": "^10.1.0",
+    "esbuild": "^0.28.2",
     "firebase": "^13.4.0",
     "lucide-react": "^1.89.0",
     "minisearch": "^7.2.0",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "serwist": "^9.6.0",
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@napi-rs/canvas": "^1.2.1",
+    "@serwist/turbopack": "^9.6.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { BottomNav } from "@/components/bottom-nav";
 import { DesktopSidebar } from "@/components/desktop-sidebar";
+import { Providers } from "@/components/providers";
 import { SearchPalette } from "@/components/search-palette";
+import { StatusBar } from "@/components/status-bar";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [searchOpen, setSearchOpen] = useState(false);
@@ -22,7 +24,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <>
+    <Providers>
+      <StatusBar />
       <div className="mx-auto flex min-h-full w-full max-w-7xl">
         <DesktopSidebar onOpenSearch={openSearch} />
         <div className="pb-nav md:pb-0 min-h-full min-w-0 flex-1">{children}</div>
@@ -31,6 +34,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <BottomNav />
       </div>
       <SearchPalette open={searchOpen} onClose={closeSearch} />
-    </>
+    </Providers>
   );
 }
