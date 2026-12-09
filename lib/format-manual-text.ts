@@ -15,9 +15,16 @@ const NOTE_RE = /^Note:\s*/i;
 const BULLET_RE = /^[•·\-–]\s+/;
 
 function isAllCapsHeading(line: string): boolean {
+  // Part numbers / SKUs — not headings
+  if (/^(WSS-|XO-|CXO-|FL-|FA-|SP-|BAGM-|XT-|VC-|XY-|FP-|WW-)/i.test(line)) {
+    return false;
+  }
+  if (/^[A-Z0-9-]{3,20}$/.test(line) && /[0-9]/.test(line)) return false;
   const letters = line.replace(/[^A-Za-z]/g, "");
-  if (letters.length < 4) return false;
+  if (letters.length < 8) return false;
   if (line.length > 90) return false;
+  // Prefer multi-word titles like "ENGINE OIL CAPACITY…"
+  if (!/\s/.test(line) && letters.length < 16) return false;
   const upper = letters.replace(/[^A-Z]/g, "").length;
   return upper / letters.length > 0.85;
 }
